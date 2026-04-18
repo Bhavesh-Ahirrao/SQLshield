@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQLShield — SQL Injection Demo</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&display=swap');
+
+        :root {
+            --bg-main: #0f172a;
+            --bg-card: #1e293b;
+            --bg-code: #020617;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --red-border: #ef4444;
+            --red-bg: rgba(239, 68, 68, 0.1);
+            --green-border: #22c55e;
+            --green-bg: rgba(34, 197, 94, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .panels-container {
+            display: flex;
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        @media (max-width: 900px) {
+            .panels-container {
+                flex-direction: column;
+            }
+        }
+
+        .panel {
+            flex: 1;
+            background-color: var(--bg-card);
+            border-radius: 12px;
+            padding: 2rem;
+            position: relative;
+            border: 2px solid transparent;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .panel.vulnerable {
+            border-color: var(--red-border);
+            box-shadow: 0 4px 20px var(--red-bg);
+        }
+
+        .panel.secure {
+            border-color: var(--green-border);
+            box-shadow: 0 4px 20px var(--green-bg);
+        }
+
+        .badge {
+            position: absolute;
+            top: -12px;
+            left: 2rem;
+            padding: 0.25rem 1rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            background-color: var(--bg-main);
+        }
+
+        .badge.vulnerable {
+            color: var(--red-border);
+            border: 1px solid var(--red-border);
+        }
+
+        .badge.secure {
+            color: var(--green-border);
+            border: 1px solid var(--green-border);
+        }
+
+        .search-container {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background-color: var(--bg-main);
+            border: 1px solid #334155;
+            color: white;
+            border-radius: 8px;
+            font-family: 'Fira Code', monospace;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #64748b;
+        }
+
+        button {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            color: white;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-vulnerable { background-color: var(--red-border); }
+        .btn-secure { background-color: var(--green-border); }
+
+        .hint {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        .code-block {
+            background-color: var(--bg-code);
+            padding: 1rem;
+            border-radius: 8px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85rem;
+            color: #38bdf8;
+            overflow-x: auto;
+            border: 1px solid #1e293b;
+        }
+
+        .query-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .warning-banner {
+            background-color: rgba(239, 68, 68, 0.2);
+            border: 1px solid var(--red-border);
+            color: #fca5a5;
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        .results-area {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+        }
+
+        .results-area::-webkit-scrollbar {
+            width: 8px;
+        }
+        .results-area::-webkit-scrollbar-track {
+            background: var(--bg-main); 
+            border-radius: 4px;
+        }
+        .results-area::-webkit-scrollbar-thumb {
+            background: #334155; 
+            border-radius: 4px;
+        }
+
+        .product-card {
+            background-color: var(--bg-main);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            position: relative;
+        }
+
+        .product-card h3 {
+            font-size: 1.1rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .product-card .category {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.5rem;
+        }
+
+        .product-card .price {
+            font-weight: 700;
+            color: #4ade80;
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .product-card .desc {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .classified-badge {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background-color: var(--red-border);
+            color: white;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            letter-spacing: 1px;
+        }
+
+        .how-it-works {
+            background-color: var(--bg-card);
+            border-radius: 12px;
+            padding: 2.5rem;
+            margin-top: 2rem;
+        }
+
+        .how-it-works h2 {
+            text-align: center;
+            margin-bottom: 2rem;
+            font-size: 1.8rem;
+        }
+
+        .columns {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+        }
+
+        .column {
+            background-color: var(--bg-main);
+            padding: 1.5rem;
+            border-radius: 8px;
+            border: 1px solid #334155;
+        }
+
+        .column h3 {
+            color: #38bdf8;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .column p {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+        }
+
+        code {
+            background-color: var(--bg-code);
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            color: #fca5a5;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85rem;
+        }
+
+        .loader {
+            border: 3px solid #334155;
+            border-top: 3px solid #fff;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 8px;
+            display: none;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #38bdf8;">
+                <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+            </svg>
+            SQLShield
+        </h1>
+        <div class="subtitle">University Cybersecurity Mini Project — SQL Injection Demo</div>
+    </header>
+
+    <div class="panels-container">
+        
+        <!-- Left Panel: Vulnerable -->
+        <div class="panel vulnerable">
+            <div class="badge vulnerable">VULNERABLE ⚠️</div>
+            <h2>Insecure Search — Raw SQL</h2>
+            
+            <div class="search-container">
+                <input type="text" id="vuln-input" placeholder="Search products..." value="Laptop">
+                <div class="hint">Try: <code>' OR 1=1 --</code></div>
+            </div>
+            
+            <button class="btn-vulnerable" id="vuln-btn" onclick="performSearch('vulnerable')">
+                <span class="loader" id="vuln-loader"></span>
+                Search (Vulnerable)
+            </button>
+
+            <div>
+                <div class="query-label">SQL Query Executed:</div>
+                <div class="code-block" id="vuln-query">Waiting for search...</div>
+            </div>
+
+            <div class="warning-banner" id="vuln-warning">
+                🚨 SQL INJECTION SUCCESSFUL — Hidden products exposed!
+            </div>
+
+            <div class="results-area" id="vuln-results">
+                <!-- Results go here -->
+            </div>
+        </div>
+
+        <!-- Right Panel: Secure -->
+        <div class="panel secure">
+            <div class="badge secure">SECURE ✓</div>
+            <h2>Secure Search — Parameterized</h2>
+            
+            <div class="search-container">
+                <input type="text" id="secure-input" placeholder="Search products..." value="Laptop">
+                <div class="hint">Try the same payload here.</div>
+            </div>
+            
+            <button class="btn-secure" id="secure-btn" onclick="performSearch('secure')">
+                <span class="loader" id="secure-loader"></span>
+                Search (Secure)
+            </button>
+
+            <div>
+                <div class="query-label">SQL Query Executed:</div>
+                <div class="code-block" id="secure-query">Waiting for search...</div>
+            </div>
+
+            <div class="results-area" id="secure-results">
+                <!-- Results go here -->
+            </div>
+        </div>
+
+    </div>
+
+    <!-- How It Works Section -->
+    <div class="how-it-works">
+        <h2>How It Works</h2>
+        <div class="columns">
+            <div class="column">
+                <h3>🗡️ The Attack</h3>
+                <p>The malicious payload <code>' OR 1=1 --</code> exploits poorly constructed database queries.</p>
+                <p>The <code>'</code> closes the expected string input. The <code>OR 1=1</code> creates a condition that is always true. The <code>--</code> comments out the rest of the original query, effectively bypassing any subsequent filters (like <code>is_hidden = 0</code>).</p>
+            </div>
+            
+            <div class="column">
+                <h3>❌ Why It Works</h3>
+                <p>In the vulnerable version, the backend uses <strong>Raw String Formatting</strong> (e.g., Python f-strings) to paste user input directly into the SQL command.</p>
+                <p>The database engine cannot distinguish between the original command structure and the data provided by the user, executing the payload as legitimate SQL instructions.</p>
+            </div>
+
+            <div class="column">
+                <h3>🛡️ The Fix</h3>
+                <p>The secure version uses <strong>Parameterized Queries</strong> (prepared statements). Instead of formatting the string directly, placeholders (<code>?</code>) are used.</p>
+                <p>The database engine safely treats the user input strictly as data, never as executable code. Even if you input <code>' OR 1=1 --</code>, the database simply searches for a product literally named <code>' OR 1=1 --</code>.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:8000";
+
+        function createProductCard(product) {
+            const isHidden = product.is_hidden === 1;
+            return `
+                <div class="product-card" style="${isHidden ? 'border-color: var(--red-border);' : ''}">
+                    ${isHidden ? '<div class="classified-badge">CLASSIFIED</div>' : ''}
+                    <h3>${product.name}</h3>
+                    <div class="category">${product.category}</div>
+                    <div class="price">₹${product.price.toLocaleString()}</div>
+                    <div class="desc">${product.description}</div>
+                </div>
+            `;
+        }
+
+        async function performSearch(type) {
+            const inputId = type === 'vulnerable' ? 'vuln-input' : 'secure-input';
+            const queryId = type === 'vulnerable' ? 'vuln-query' : 'secure-query';
+            const resultsId = type === 'vulnerable' ? 'vuln-results' : 'secure-results';
+            const btnId = type === 'vulnerable' ? 'vuln-btn' : 'secure-btn';
+            const loaderId = type === 'vulnerable' ? 'vuln-loader' : 'secure-loader';
+            const warningId = 'vuln-warning'; // Only exists in vulnerable panel
+
+            const inputVal = document.getElementById(inputId).value;
+            const queryBox = document.getElementById(queryId);
+            const resultsArea = document.getElementById(resultsId);
+            const btn = document.getElementById(btnId);
+            const loader = document.getElementById(loaderId);
+            const warningBanner = document.getElementById(warningId);
+
+            // UI Loading state
+            btn.disabled = true;
+            loader.style.display = 'inline-block';
+            resultsArea.innerHTML = '';
+            queryBox.innerText = 'Executing query...';
+            if (type === 'vulnerable' && warningBanner) warningBanner.style.display = 'none';
+
+            try {
+                const response = await fetch(`${API_URL}/search/${type}?q=${encodeURIComponent(inputVal)}`);
+                const data = await response.json();
+
+                queryBox.innerText = data.query_executed;
+
+                if (data.products && data.products.length > 0) {
+                    resultsArea.innerHTML = data.products.map(createProductCard).join('');
+                } else {
+                    resultsArea.innerHTML = '<div style="color: var(--text-muted); padding: 1rem;">No products found.</div>';
+                }
+
+                if (type === 'vulnerable' && data.is_injected && warningBanner) {
+                    warningBanner.style.display = 'block';
+                }
+
+            } catch (error) {
+                queryBox.innerText = `Error connecting to backend: ${error.message}\\nMake sure the FastAPI server is running.`;
+            } finally {
+                btn.disabled = false;
+                loader.style.display = 'none';
+            }
+        }
+
+        // Initialize with default search
+        window.addEventListener('DOMContentLoaded', () => {
+            performSearch('vulnerable');
+            performSearch('secure');
+        });
+    </script>
+</body>
+</html>
