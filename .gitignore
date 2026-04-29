@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+env/
+venv/
+ENV/
+
+# Database
+backend/sqlshield.db
+
+# Logs & Scanner Reports
+scanner_output.txt
+scanner_report.txt
+
+# OS
+.DS_Store
+Thumbs.db

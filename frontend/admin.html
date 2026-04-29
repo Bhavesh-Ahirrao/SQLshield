@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQLShield — Blue Team Dashboard</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&display=swap');
+
+        :root {
+            --bg-main: #020617;
+            --bg-card: #0f172a;
+            --bg-accent: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --cyber-blue: #38bdf8;
+            --alert-red: #ef4444;
+            --alert-orange: #f59e0b;
+            --success-green: #22c55e;
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            padding: 1.5rem 2rem;
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: var(--cyber-blue);
+        }
+
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: color 0.2s;
+            margin-left: 1.5rem;
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            color: var(--text-main);
+        }
+
+        main {
+            padding: 2rem;
+            max-width: 1600px;
+            margin: 0 auto;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 1100px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 1.75rem;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border-color: rgba(56, 189, 248, 0.2);
+        }
+
+        .card h2 {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .stat-value {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #fff 0%, #94a3b8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .severity-bar {
+            height: 10px;
+            background: var(--bg-accent);
+            border-radius: 5px;
+            margin-bottom: 1.25rem;
+            overflow: hidden;
+            display: flex;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .bar-segment {
+            height: 100%;
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid var(--glass-border);
+            font-size: 0.9rem;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .list-item:last-child {
+            border-bottom: none;
+        }
+
+        .badge {
+            padding: 0.3rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.65rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .badge.critical { background: rgba(239, 68, 68, 0.15); color: var(--alert-red); border: 1px solid var(--alert-red); box-shadow: 0 0 15px rgba(239, 68, 68, 0.2); }
+        .badge.high { background: rgba(245, 158, 11, 0.15); color: var(--alert-orange); border: 1px solid var(--alert-orange); }
+        .badge.medium { background: rgba(56, 189, 248, 0.15); color: var(--cyber-blue); border: 1px solid var(--cyber-blue); }
+        .badge.low { background: rgba(148, 163, 184, 0.15); color: var(--text-muted); border: 1px solid var(--text-muted); }
+
+        .btn {
+            padding: 0.6rem 1.25rem;
+            border-radius: 10px;
+            border: 1px solid var(--glass-border);
+            background: var(--bg-accent);
+            color: white;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn:hover {
+            background: var(--cyber-blue);
+            border-color: var(--cyber-blue);
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.4);
+        }
+
+        .btn-danger:hover {
+            background: var(--alert-red);
+            border-color: var(--alert-red);
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.4);
+        }
+
+        .log-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            max-height: 80vh;
+            overflow-y: auto;
+            padding-right: 1rem;
+        }
+
+        .log-container::-webkit-scrollbar { width: 4px; }
+        .log-container::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: 2px; }
+
+        .log-entry {
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            border-left: 4px solid var(--text-muted);
+            padding: 1.25rem;
+            border-radius: 12px;
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 1.5rem;
+            align-items: center;
+            transition: all 0.3s ease;
+            animation: slideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .log-entry:hover {
+            border-color: rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.05);
+            transform: translateX(5px);
+        }
+
+        .log-meta {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            min-width: 80px;
+        }
+
+        .log-payload {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85rem;
+            color: #e2e8f0;
+            word-break: break-all;
+        }
+
+        .log-ip {
+            font-size: 0.8rem;
+            color: var(--cyber-blue);
+            font-weight: 600;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem;
+            color: var(--text-muted);
+        }
+
+        .threat-level {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 700;
+        }
+
+        .pulse {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--success-green);
+            box-shadow: 0 0 0 rgba(34, 197, 94, 0.4);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+
+        .pulse.active {
+            background: var(--alert-red);
+            animation: pulse-red 1s infinite;
+        }
+
+        @keyframes pulse-red {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+            SQLShield IDS
+        </div>
+        <div class="threat-level">
+            <div id="status-pulse" class="pulse"></div>
+            SYSTEM STATUS: <span id="system-status" style="color: var(--success-green);">OPTIMAL</span>
+        </div>
+        <div class="nav-links">
+            <a href="/">Attacker View</a>
+            <a href="#" class="active">Blue Team Dashboard</a>
+        </div>
+    </header>
+
+    <main>
+        <div class="sidebar">
+            <div class="card">
+                <h2>Total Threats Blocked</h2>
+                <div class="stat-value" id="total-attacks">0</div>
+                <div class="severity-bar">
+                    <div id="bar-critical" class="bar-segment" style="background: var(--alert-red); width: 0%"></div>
+                    <div id="bar-high" class="bar-segment" style="background: var(--alert-orange); width: 0%"></div>
+                    <div id="bar-medium" class="bar-segment" style="background: var(--cyber-blue); width: 0%"></div>
+                </div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); display: flex; justify-content: space-between;">
+                    <span>Critical</span>
+                    <span>High</span>
+                    <span>Medium</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Active IP Bans</h2>
+                <div id="banned-ips-list">
+                    <!-- Banned IPs -->
+                </div>
+                <button class="btn btn-danger" style="width: 100%; margin-top: 1rem;" onclick="resetLogs()">Clear All Logs & Bans</button>
+            </div>
+
+            <div class="card">
+                <h2>Top Attacker Sources</h2>
+                <div id="top-ips-list">
+                    <!-- Top IPs -->
+                </div>
+            </div>
+        </div>
+
+        <div class="log-view">
+            <h2 style="margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-muted);">Real-Time Security Logs</h2>
+            <div class="log-container" id="log-container">
+                <div class="empty-state">Waiting for incoming traffic...</div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const API_URL = "http://localhost:8000";
+        let lastLogCount = 0;
+
+        async function fetchStats() {
+            try {
+                const response = await fetch(`${API_URL}/admin/stats`);
+                const data = await response.json();
+                
+                document.getElementById('total-attacks').innerText = data.total_attacks;
+                
+                // Update severity bar
+                const total = data.total_attacks || 1;
+                const critical = (data.severity_stats.Critical || 0) / total * 100;
+                const high = (data.severity_stats.High || 0) / total * 100;
+                const medium = (data.severity_stats.Medium || 0) / total * 100;
+                
+                document.getElementById('bar-critical').style.width = `${critical}%`;
+                document.getElementById('bar-high').style.width = `${high}%`;
+                document.getElementById('bar-medium').style.width = `${medium}%`;
+
+                // Update system status
+                const pulse = document.getElementById('status-pulse');
+                const statusText = document.getElementById('system-status');
+                if (data.total_attacks > 0) {
+                    pulse.classList.add('active');
+                    statusText.innerText = "THREATS DETECTED";
+                    statusText.style.color = "var(--alert-red)";
+                } else {
+                    pulse.classList.remove('active');
+                    statusText.innerText = "OPTIMAL";
+                    statusText.style.color = "var(--success-green)";
+                }
+
+                // Update Banned IPs
+                const bannedList = document.getElementById('banned-ips-list');
+                if (data.banned_ips.length === 0) {
+                    bannedList.innerHTML = '<div class="empty-state" style="padding: 1rem;">No active bans</div>';
+                } else {
+                    bannedList.innerHTML = data.banned_ips.map(ip => `
+                        <div class="list-item">
+                            <span class="log-ip">${ip}</span>
+                            <button class="btn" onclick="unbanIP('${ip}')">Unban</button>
+                        </div>
+                    `).join('');
+                }
+
+                // Update Top IPs
+                const topIpsList = document.getElementById('top-ips-list');
+                topIpsList.innerHTML = data.top_ips.map(item => `
+                    <div class="list-item">
+                        <span class="log-ip">${item.ip_address}</span>
+                        <span style="font-weight: 700;">${item.count} hits</span>
+                    </div>
+                `).join('');
+
+            } catch (err) {
+                console.error("Error fetching stats:", err);
+                document.getElementById('system-status').innerText = "BACKEND UNREACHABLE";
+                document.getElementById('system-status').style.color = "var(--alert-red)";
+                document.getElementById('status-pulse').style.background = "#334155";
+            }
+        }
+
+        async function fetchLogs() {
+            try {
+                const response = await fetch(`${API_URL}/admin/logs`);
+                if (!response.ok) throw new Error("Server error");
+                const data = await response.json();
+                
+                const container = document.getElementById('log-container');
+                
+                if (data.logs.length === 0) {
+                    container.innerHTML = '<div class="empty-state">Waiting for incoming traffic...</div>';
+                    return;
+                }
+
+                if (data.logs.length !== lastLogCount) {
+                    container.innerHTML = data.logs.map(log => `
+                        <div class="log-entry ${log.severity.toLowerCase()}">
+                            <div class="log-meta">
+                                <div class="badge ${log.severity.toLowerCase()}">${log.severity}</div>
+                                <div style="margin-top: 0.5rem;">${new Date(log.timestamp + 'Z').toLocaleTimeString()}</div>
+                            </div>
+                            <div class="log-payload">
+                                <div style="color: var(--text-muted); font-size: 0.7rem; margin-bottom: 0.25rem;">PAYLOAD ATTEMPTED:</div>
+                                ${log.payload}
+                            </div>
+                            <div class="log-ip">${log.ip_address}</div>
+                        </div>
+                    `).join('');
+                    lastLogCount = data.logs.length;
+                }
+            } catch (err) {
+                console.error("Error fetching logs:", err);
+            }
+        }
+
+        async function unbanIP(ip) {
+            await fetch(`${API_URL}/admin/unban`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ip_address: ip })
+            });
+            refresh();
+        }
+
+        async function resetLogs() {
+            if (confirm("Are you sure you want to clear all security logs and bans?")) {
+                await fetch(`${API_URL}/admin/reset`, { method: 'POST' });
+                refresh();
+            }
+        }
+
+        function refresh() {
+            fetchStats();
+            fetchLogs();
+        }
+
+        // Poll for updates
+        setInterval(refresh, 2000);
+        refresh();
+
+    </script>
+</body>
+</html>
